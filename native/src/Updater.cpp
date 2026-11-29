@@ -215,20 +215,109 @@ void startDownload() {
 }
 Status getStatus() { std::lock_guard<std::mutex> lock(g_mutex); return g_status; }
 bool installAndRestart() {
-    Status s = getStatus(); if (s.state != State::ReadyToInstall || g_stagedFile.empty()) return false;
-    const auto exe = executablePath(); const auto helper = exe.parent_path() / L"FLUS.exe";
-    if (!std::filesystem::exists(helper)) { setStatus(State::Failed, "FLUS.exe is missing. Reinstall using the full Windows download bundle."); return false; }
+    Status s = getStatus();
+    if (s.state != State::ReadyToInstall || g_stagedFile.empty()) return false;
+
+    const auto exe = executablePath();
+    wchar_t temp[MAX_PATH]{};
+    if (!GetTempPathW(MAX_PATH, temp)) {
+        setStatus(State::Failed, "Could not locate the Windows temporary folder.");
+        return false;
+    }
+
+    // Run a temporary copy of this same executable. That copy contains FLUS
+    // mode, but is not the installed image that must be replaced.
+    const auto helper = std::filesystem::path(temp) /
+        (L"FrameLabs3-FLUS-" + std::to_wstring(GetCurrentProcessId()) + L".exe");
+    std::error_code ec;
+    std::filesystem::copy_file(exe, helper, std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) {
+        setStatus(State::Failed, "Could not prepare the built-in updater in the temporary folder.");
+        return false;
+    }
+
     const auto backup = exe.wstring() + L".flus-backup";
-    std::wstring args = L"--pid " + std::to_wstring(GetCurrentProcessId()) +
-        L" --target \"" + exe.wstring() + L"\" --staged \"" + g_stagedFile.wstring() +
-        L"\" --backup \"" + backup + L"\"";
-    HINSTANCE result = ShellExecuteW(nullptr, L"open", helper.c_str(), args.c_str(), exe.parent_path().c_str(), SW_HIDE);
-    if (reinterpret_cast<INT_PTR>(result) <= 32) { setStatus(State::Failed, "Could not start FLUS.exe. Try running FrameLabs 3 from its extracted folder."); return false; }
+    std::wstring command = L"\"" + helper.wstring() + L"\" --flus-update --pid " +
+        std::to_wstring(GetCurrentProcessId()) + L" --target \"" + exe.wstring() +
+        L"\" --staged \"" + g_stagedFile.wstring() + L"\" --backup \"" +
+        backup + L"\"";
+
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    const BOOL started = CreateProcessW(helper.c_str(), command.data(), nullptr, nullptr,
+        FALSE, CREATE_NO_WINDOW, nullptr, exe.parent_path().c_str(), &startup, &process);
+    if (!started) {
+        DeleteFileW(helper.c_str());
+        setStatus(State::Failed, "Could not start the built-in FLUS updater.");
+        return false;
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
     return true;
+}
+
+int runUpdateHelperMode() {
+    int argc = 0;
+    wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv) return 2;
+
+    auto value = [&](const wchar_t* key) -> std::wstring {
+        for (int i = 1; i + 1 < argc; ++i)
+            if (_wcsicmp(argv[i], key) == 0) return argv[i + 1];
+        return {};
+    };
+    const auto pidText = value(L"--pid");
+    const std::filesystem::path target(value(L"--target"));
+    const std::filesystem::path staged(value(L"--staged"));
+    const std::filesystem::path backup(value(L"--backup"));
+    LocalFree(argv);
+
+    if (pidText.empty() || target.empty() || staged.empty() || backup.empty()) return 2;
+    DWORD pid = 0;
+    try { pid = static_cast<DWORD>(std::stoul(pidText)); }
+    catch (...) { return 2; }
+
+    HANDLE parent = OpenProcess(SYNCHRONIZE, FALSE, pid);
+    if (parent) {
+        const DWORD waited = WaitForSingleObject(parent, 60000);
+        CloseHandle(parent);
+        if (waited != WAIT_OBJECT_0) return 7;
+    }
+
+    if (!std::filesystem::exists(staged) || !std::filesystem::exists(target)) return 3;
+    DeleteFileW(backup.c_str());
+    if (!MoveFileExW(target.c_str(), backup.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        return 4;
+    if (!MoveFileExW(staged.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        MoveFileExW(backup.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+        return 5;
+    }
+
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    std::wstring command = L"\"" + target.wstring() + L"\"";
+    const BOOL launched = CreateProcessW(target.c_str(), command.data(), nullptr, nullptr,
+        FALSE, 0, nullptr, target.parent_path().c_str(), &startup, &process);
+    if (!launched) {
+        DeleteFileW(target.c_str());
+        MoveFileExW(backup.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+        return 6;
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+
+    // The helper is a temporary copy of the old executable; remove it after exit.
+    wchar_t self[MAX_PATH]{};
+    const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);
+    if (length && length < MAX_PATH)
+        MoveFileExW(self, nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+    return 0;
 }
 }
 #else
 namespace framelabs::updater {
-void startCheck() {} void startDownload() {} Status getStatus() { return {}; } bool installAndRestart() { return false; } const char* currentVersion() { return "0.0.0"; }
+void startCheck() {} void startDownload() {} Status getStatus() { return {}; } bool installAndRestart() { return false; } int runUpdateHelperMode() { return 2; } const char* currentVersion() { return "0.0.0"; }
 }
 #endif
