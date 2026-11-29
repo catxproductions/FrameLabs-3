@@ -16,6 +16,8 @@
 #include <mutex>
 #include <vector>
 #include <algorithm>
+#include <stdexcept>
+#include <iterator>
 #include <cctype>
 
 #ifndef FL3_VERSION
@@ -94,9 +96,9 @@ std::string jsonStringField(const std::string& json, const std::string& key) {
     std::smatch m; return std::regex_search(json, m, re) ? m[1].str() : std::string{};
 }
 std::string assetUrl(const std::string& json, const std::string& name) {
-    const std::regex objectRe("\\{[^{}]*\"name\"\\s*:\\s*\"" + name +
-        "\"[^{}]*\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"[^{}]*\\}");
-    std::smatch m; return std::regex_search(json, m, objectRe) ? m[1].str() : std::string{};
+    const std::regex re("\\\"name\\\"\\s*:\\s*\\\"" + name +
+        "\\\"[\\s\\S]{0,5000}?\\\"browser_download_url\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
+    std::smatch m; return std::regex_search(json, m, re) ? m[1].str() : std::string{};
 }
 std::string normalizeVersion(std::string v) {
     if (!v.empty() && (v[0] == 'v' || v[0] == 'V')) v.erase(v.begin());
