@@ -14,5 +14,7 @@ void startCheck();
 void startDownload();
 Status getStatus();
 bool installAndRestart();
+// Runs the temporary copy of FrameLabs3.exe in FLUS helper mode.
+int runUpdateHelperMode();
 const char* currentVersion();
 }
