@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build FrameLabs 3 and FLUS for Windows x64
+    name: Build FrameLabs 3 with embedded FLUS for Windows x64
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -42,7 +42,7 @@ jobs:
           node --check occupant-simulation.js
           node --check agent-five-fl3.js
 
-      - name: Compile native application and updater
+      - name: Compile native application with embedded updater
         run: cmake --build build --config Release --parallel
 
       - name: Run structural regression tests
@@ -52,14 +52,9 @@ jobs:
         shell: pwsh
         run: |
           $exe = "build/bin/FrameLabs3.exe"
-          $flus = "build/bin/FLUS.exe"
           if (-not (Test-Path $exe)) { throw "Expected executable was not produced: $exe" }
-          if (-not (Test-Path $flus)) { throw "Expected updater was not produced: $flus" }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  FrameLabs3.exe" | Set-Content "build/bin/FrameLabs3.exe.sha256" -Encoding ascii
-          New-Item -ItemType Directory -Force -Path "build/package" | Out-Null
-          Copy-Item $exe, $flus -Destination "build/package"
-          Compress-Archive -Path "build/package/*" -DestinationPath "build/FrameLabs3-Windows-x64.zip" -Force
 
       - name: Upload Windows release artifact
         uses: actions/upload-artifact@v4
@@ -67,9 +62,7 @@ jobs:
           name: FrameLabs3-Windows-x64
           path: |
             build/bin/FrameLabs3.exe
-            build/bin/FLUS.exe
             build/bin/FrameLabs3.exe.sha256
-            build/FrameLabs3-Windows-x64.zip
           if-no-files-found: error
           retention-days: 14
 
