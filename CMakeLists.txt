@@ -9,8 +9,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# raylib and the MSVC runtime are statically linked into the game executable.
-# FLUS is shipped beside it in the Windows download bundle.
+# raylib, the MSVC runtime, and FLUS are contained in the single game executable.
 if(MSVC)
   cmake_policy(SET CMP0091 NEW)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -34,10 +33,6 @@ target_include_directories(FrameLabs3 PRIVATE native/include)
 target_link_libraries(FrameLabs3 PRIVATE raylib)
 if(WIN32)
   target_link_libraries(FrameLabs3 PRIVATE winhttp bcrypt shell32)
-  add_executable(FLUS WIN32 native/src/flus.cpp)
-  target_compile_definitions(FLUS PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(FLUS PRIVATE shell32)
-  set_target_properties(FLUS PROPERTIES OUTPUT_NAME "FLUS" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin" RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/bin" RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/bin")
 endif()
 target_compile_definitions(FrameLabs3 PRIVATE FL3_VERSION="${FL3_VERSION}")
 target_compile_definitions(FrameLabs3 PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
