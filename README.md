@@ -102,7 +102,11 @@ Players will not need a shell, package manager, compiler, or separate runtime in
 
 The GitHub Actions build runner fetches raylib, compiles the game, and statically links the library and MSVC runtime. Those build-time steps happen on GitHub's runner, not on the player's computer.
 
-For contributors, the automated workflow is Windows Desktop Build. It uploads the compiled executable as a workflow artifact after verifying that the file exists.
+For contributors, the automated workflow is Windows Desktop Build. It compiles both executables, runs regression tests, generates a SHA-256 checksum, and publishes a ZIP bundle plus individual release assets.
+
+### FLUS automatic updates
+
+The FrameLabs Update Service (FLUS) checks the latest GitHub Release when the native app starts. Settings includes **Check for Updates**, **Download Update**, and **Install & Restart**. Downloads are staged in the Windows temporary directory and verified against the release SHA-256 checksum before FLUS is asked to replace the running executable. FLUS waits for FrameLabs 3 to exit, keeps the previous executable as `.flus-backup`, installs the verified file, and relaunches the app. Saved builds remain in the user Documents folder and are not touched. Keep `FLUS.exe` beside `FrameLabs3.exe`; the website distributes both in the Windows ZIP bundle. Updates are published when qualifying changes are pushed to `main` and the Windows build succeeds.
 
 ## Important scope notes
 
