@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(FrameLabs3 VERSION 0.4.0 LANGUAGES C CXX)
+set(FL3_VERSION "${PROJECT_VERSION}" CACHE STRING "Version displayed by the native app and used by FLUS")
 
 include(FetchContent)
 set(CMAKE_C_STANDARD 17)
@@ -8,8 +9,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# The player receives one self-contained executable. raylib is fetched by
-# the build runner and statically linked into the final application.
+# raylib, the MSVC runtime, and FLUS are contained in the single game executable.
 if(MSVC)
   cmake_policy(SET CMP0091 NEW)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -27,9 +27,14 @@ FetchContent_MakeAvailable(raylib)
 add_executable(FrameLabs3 WIN32
   native/src/main.cpp
   native/src/StructuralWorld.cpp
+  native/src/Updater.cpp
 )
 target_include_directories(FrameLabs3 PRIVATE native/include)
 target_link_libraries(FrameLabs3 PRIVATE raylib)
+if(WIN32)
+  target_link_libraries(FrameLabs3 PRIVATE winhttp bcrypt shell32)
+endif()
+target_compile_definitions(FrameLabs3 PRIVATE FL3_VERSION="${FL3_VERSION}")
 target_compile_definitions(FrameLabs3 PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 if(MSVC)
   target_compile_options(FrameLabs3 PRIVATE /W4 /permissive- /utf-8 /EHsc)
