@@ -40,14 +40,24 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build FrameLabs 3 for Windows x64
+    name: Build FrameLabs 3 and FLUS for Windows x64
     runs-on: windows-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Determine release version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF.StartsWith("refs/tags/v")) {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            $version = "0.4.$env:GITHUB_RUN_NUMBER"
+          }
+          "FL3_VERSION=$version" >> $env:GITHUB_ENV
+
       - name: Configure CMake
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release "-DFL3_VERSION=${{ env.FL3_VERSION }}"
 
       - name: Validate browser simulation JavaScript
         run: |
@@ -56,26 +66,34 @@ jobs:
           node --check occupant-simulation.js
           node --check agent-five-fl3.js
 
-      - name: Compile native application
+      - name: Compile native application and updater
         run: cmake --build build --config Release --parallel
 
       - name: Run structural regression tests
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Verify executable
+      - name: Package Windows release and checksum
         shell: pwsh
         run: |
           $exe = "build/bin/FrameLabs3.exe"
-          if (-not (Test-Path $exe)) {
-            throw "Expected executable was not produced: $exe"
-          }
-          Get-Item $exe | Format-List Name, Length, LastWriteTime
+          $flus = "build/bin/FLUS.exe"
+          if (-not (Test-Path $exe)) { throw "Expected executable was not produced: $exe" }
+          if (-not (Test-Path $flus)) { throw "Expected updater was not produced: $flus" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  FrameLabs3.exe" | Set-Content "build/bin/FrameLabs3.exe.sha256" -Encoding ascii
+          New-Item -ItemType Directory -Force -Path "build/package" | Out-Null
+          Copy-Item $exe, $flus -Destination "build/package"
+          Compress-Archive -Path "build/package/*" -DestinationPath "build/FrameLabs3-Windows-x64.zip" -Force
 
-      - name: Upload Windows executable artifact
+      - name: Upload Windows release artifact
         uses: actions/upload-artifact@v4
         with:
           name: FrameLabs3-Windows-x64
-          path: build/bin/FrameLabs3.exe
+          path: |
+            build/bin/FrameLabs3.exe
+            build/bin/FLUS.exe
+            build/bin/FrameLabs3.exe.sha256
+            build/FrameLabs3-Windows-x64.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -83,10 +101,14 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.${{ github.run_number }}
-          name: FrameLabs 3 v0.4.${{ github.run_number }}
+          tag_name: v${{ env.FL3_VERSION }}
+          name: FrameLabs 3 v${{ env.FL3_VERSION }}
           target_commitish: main
-          files: build/bin/FrameLabs3.exe
+          files: |
+            build/bin/FrameLabs3.exe
+            build/bin/FLUS.exe
+            build/bin/FrameLabs3.exe.sha256
+            build/FrameLabs3-Windows-x64.zip
           generate_release_notes: true
           make_latest: true
 
@@ -94,5 +116,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/bin/FrameLabs3.exe
+          files: |
+            build/bin/FrameLabs3.exe
+            build/bin/FLUS.exe
+            build/bin/FrameLabs3.exe.sha256
+            build/FrameLabs3-Windows-x64.zip
           generate_release_notes: true
