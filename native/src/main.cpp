@@ -449,5 +449,11 @@ int main(){
 }
 #ifdef _WIN32
 int main();
-int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) { return main(); }
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+#ifdef _WIN32
+ if (wcsstr(GetCommandLineW(), L"--flus-update") != nullptr)
+  return framelabs::updater::runUpdateHelperMode();
+#endif
+ return main();
+}
 #endif
