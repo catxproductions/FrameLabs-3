@@ -33,7 +33,7 @@ add_executable(FrameLabs3 WIN32
 target_include_directories(FrameLabs3 PRIVATE native/include)
 target_link_libraries(FrameLabs3 PRIVATE raylib)
 if(WIN32)
-  target_link_libraries(FrameLabs3 PRIVATE winhttp bcrypt)
+  target_link_libraries(FrameLabs3 PRIVATE winhttp bcrypt shell32)
   add_executable(FLUS WIN32 native/src/flus.cpp)
   target_compile_definitions(FLUS PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_link_libraries(FLUS PRIVATE shell32)
