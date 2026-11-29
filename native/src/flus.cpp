@@ -32,7 +32,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (pidText.empty() || target.empty() || staged.empty() || backup.empty()) return 2;
     DWORD pid = 0; try { pid = static_cast<DWORD>(std::stoul(pidText)); } catch (...) { return 2; }
     HANDLE parent = OpenProcess(SYNCHRONIZE, FALSE, pid);
-    if (parent) { WaitForSingleObject(parent, 60000); CloseHandle(parent); }
+    if (parent) {
+        const DWORD waitResult = WaitForSingleObject(parent, 60000);
+        CloseHandle(parent);
+        if (waitResult != WAIT_OBJECT_0) return 7;
+    }
     const std::filesystem::path targetPath(target), stagedPath(staged), backupPath(backup);
     if (!std::filesystem::exists(stagedPath) || !std::filesystem::exists(targetPath)) return 3;
     DeleteFileW(backupPath.c_str());
