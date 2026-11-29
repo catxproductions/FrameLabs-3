@@ -75,9 +75,7 @@ jobs:
           target_commitish: main
           files: |
             build/bin/FrameLabs3.exe
-            build/bin/FLUS.exe
             build/bin/FrameLabs3.exe.sha256
-            build/FrameLabs3-Windows-x64.zip
           generate_release_notes: true
           make_latest: true
 
@@ -87,7 +85,5 @@ jobs:
         with:
           files: |
             build/bin/FrameLabs3.exe
-            build/bin/FLUS.exe
             build/bin/FrameLabs3.exe.sha256
-            build/FrameLabs3-Windows-x64.zip
           generate_release_notes: true
