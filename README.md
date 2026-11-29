@@ -98,15 +98,15 @@ Browser saves stay in that browser and native saves stay in the Windows user fol
 
 ## Build the Windows game
 
-Players will not need a shell, package manager, compiler, or separate runtime installation. The Windows release is a small ZIP containing `FrameLabs3.exe` and its companion updater, `FLUS.exe`. Keep both files in the same extracted folder.
+Players will not need a shell, package manager, compiler, or separate runtime installation. The Windows release is a single `FrameLabs3.exe`. FLUS is compiled directly into that executable; no companion updater or separate runtime is required.
 
 The GitHub Actions build runner fetches raylib, compiles the game, and statically links the library and MSVC runtime. Those build-time steps happen on GitHub's runner, not on the player's computer.
 
-For contributors, the automated workflow is Windows Desktop Build. It compiles both executables, runs regression tests, generates a SHA-256 checksum, and publishes a ZIP bundle plus individual release assets.
+For contributors, the automated workflow is Windows Desktop Build. It compiles the single executable, runs regression tests, generates a SHA-256 checksum, and publishes the executable plus checksum.
 
 ### FLUS automatic updates
 
-The FrameLabs Update Service (FLUS) checks the latest GitHub Release when the native app starts. Settings includes **Check for Updates**, **Download Update**, and **Install & Restart**. Downloads are staged in the Windows temporary directory and verified against the release SHA-256 checksum before FLUS is asked to replace the running executable. FLUS waits for FrameLabs 3 to exit, keeps the previous executable as `.flus-backup`, installs the verified file, and relaunches the app. Saved builds remain in the user Documents folder and are not touched. Keep `FLUS.exe` beside `FrameLabs3.exe`; the website distributes both in the Windows ZIP bundle. Updates are published when qualifying changes are pushed to `main` and the Windows build succeeds.
+The FrameLabs Update Service (FLUS) checks the latest GitHub Release when the native app starts. Settings includes **Check for Updates**, **Download Update**, and **Install & Restart**. Downloads are staged in the Windows temporary directory and verified against the release SHA-256 checksum before the built-in FLUS mode replaces the running executable. To work around Windows locking the active executable, FL3 launches a temporary copy of itself in updater mode; that copy waits for the game to exit, keeps the previous executable as `.flus-backup`, installs the verified file, and relaunches the app. The temporary copy is removed after reboot. Saved builds remain in the user Documents folder and are not touched. The website distributes only `FrameLabs3.exe`. Updates are published when qualifying changes are pushed to `main` and the Windows build succeeds.
 
 ## Important scope notes
 
