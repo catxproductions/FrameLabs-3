@@ -98,7 +98,7 @@ Browser saves stay in that browser and native saves stay in the Windows user fol
 
 ## Build the Windows game
 
-Players will not need a shell, package manager, compiler, or separate runtime installation. The intended release is a single FrameLabs3.exe.
+Players will not need a shell, package manager, compiler, or separate runtime installation. The Windows release is a small ZIP containing `FrameLabs3.exe` and its companion updater, `FLUS.exe`. Keep both files in the same extracted folder.
 
 The GitHub Actions build runner fetches raylib, compiles the game, and statically links the library and MSVC runtime. Those build-time steps happen on GitHub's runner, not on the player's computer.
 
