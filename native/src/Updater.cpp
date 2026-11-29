@@ -254,6 +254,9 @@ bool installAndRestart() {
     }
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
+
+    // The helper is waiting for this process to exit before replacing the EXE.
+    ExitProcess(0);
     return true;
 }
 
