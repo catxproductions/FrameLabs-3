@@ -9,8 +9,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# The player receives one self-contained executable. raylib is fetched by
-# the build runner and statically linked into the final application.
+# raylib and the MSVC runtime are statically linked into the game executable.
+# FLUS is shipped beside it in the Windows download bundle.
 if(MSVC)
   cmake_policy(SET CMP0091 NEW)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
