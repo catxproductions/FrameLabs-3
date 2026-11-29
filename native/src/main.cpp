@@ -1,4 +1,5 @@
 #include "framelabs/StructuralWorld.hpp"
+#include "framelabs/Updater.hpp"
 #include <raylib.h>
 #ifdef _WIN32
 // Keep Win32 API names from colliding with raylib's public API and types.
@@ -172,11 +173,21 @@ void drawMenu(App&a){
  DrawText("ACIDIC PRODUCTIONS   /   EARLY ACCESS",70,GetScreenHeight()-48,9,Muted);
 }
 void drawSettings(App&a){
- DrawRectangle(0,0,GetScreenWidth(),GetScreenHeight(),BG);brand();DrawText("SETTINGS",70,150,34,Text);DrawText("DISPLAY",70,215,10,Purple);DrawText("Zoom",70,255,15,Text);
- if(button({70,290,110,42},"−"))a.zoom=clampf(a.zoom-.1f,.5f,2.0f);
- if(button({190,290,110,42},"+"))a.zoom=clampf(a.zoom+.1f,.5f,2.0f);
- DrawText(TextFormat("%.0f%%",a.zoom*100),330,304,14,Muted);
- if(button({70,390,180,45},"BACK",true))a.screen=Screen::Menu;
+ DrawRectangle(0,0,GetScreenWidth(),GetScreenHeight(),BG);brand();DrawText("SETTINGS",70,130,34,Text);
+ DrawText("DISPLAY",70,190,10,Purple);DrawText("Zoom",70,225,15,Text);
+ if(button({70,255,110,42},"−"))a.zoom=clampf(a.zoom-.1f,.5f,2.0f);
+ if(button({190,255,110,42},"+"))a.zoom=clampf(a.zoom+.1f,.5f,2.0f);
+ DrawText(TextFormat("%.0f%%",a.zoom*100),330,269,14,Muted);
+ const auto update=updater::getStatus();
+ DrawLine(70,330,GetScreenWidth()-70,330,Line);
+ DrawText("FRAMELABS UPDATE SERVICE / FLUS",70,355,10,Purple);
+ DrawText(TextFormat("INSTALLED VERSION / %s",updater::currentVersion()),70,385,13,Text);
+ DrawText(update.message.c_str(),70,415,13,Muted);
+ if(button({70,465,205,42},"CHECK FOR UPDATES"))updater::startCheck();
+ if(update.state==updater::State::Available&&button({290,465,205,42},"DOWNLOAD UPDATE",true))updater::startDownload();
+ if(update.state==updater::State::ReadyToInstall&&button({290,465,235,42},"INSTALL & RESTART",true))updater::installAndRestart();
+ if(update.state==updater::State::Downloading||update.state==updater::State::Checking)DrawText("PLEASE WAIT...",70,530,10,Muted);
+ if(button({70,590,180,45},"BACK",true))a.screen=Screen::Menu;
 }
 void drawWorld(const StructuralWorld&w,App&a){
  const int vw=GetScreenWidth()-Side;BeginScissorMode(0,Top,vw,GetScreenHeight()-Top);
@@ -402,6 +413,7 @@ void input(StructuralWorld&w,App&a){
 int main(){
  SetConfigFlags(FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT|FLAG_VSYNC_HINT);InitWindow(W,H,"FrameLabs 3 — Structural Lab");SetWindowMinSize(1024,680);SetTargetFPS(120);
  App app;StructuralWorld world;constexpr float fixed=1.0f/120.0f;
+ updater::startCheck();
  while(!WindowShouldClose()){
   const float frameDelta=clampf(GetFrameTime(),0.0f,0.1f);
   if(app.screen==Screen::Game){
