@@ -26,8 +26,6 @@
 
 namespace framelabs::updater {
 namespace {
-constexpr wchar_t kOwner[] = L"catxproductions";
-constexpr wchar_t kRepo[] = L"FrameLabs-3";
 constexpr wchar_t kReleaseApi[] = L"/repos/catxproductions/FrameLabs-3/releases/latest";
 
 std::mutex g_mutex;
@@ -189,8 +187,11 @@ void downloadWorker() {
         if (!sha256File(g_stagedFile, actual)) throw std::runtime_error("Windows could not verify the downloaded update.");
         std::string expected = asString(hashBytes);
         std::smatch m;
-        if (!std::regex_search(expected, m, std::regex("([a-fA-F0-9]{64})")) || _stricmp(actual.c_str(), m[1].str().c_str()) != 0)
-            throw std::runtime_error("The update checksum did not match. The file was not installed.");
+        if (!std::regex_search(expected, m, std::regex("([a-fA-F0-9]{64})")))
+            throw std::runtime_error("The release checksum is malformed. The file was not installed.");
+        std::string expectedHash = m[1].str();
+        std::transform(expectedHash.begin(), expectedHash.end(), expectedHash.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (actual != expectedHash) throw std::runtime_error("The update checksum did not match. The file was not installed.");
         setStatus(State::ReadyToInstall, "Update downloaded and verified. Ready to restart.");
     } catch (const std::exception& e) { setStatus(State::Failed, e.what()); }
     finishWorker();
