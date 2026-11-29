@@ -6,33 +6,9 @@ on:
       - main
     tags:
       - "v*"
-    paths:
-      - "CMakeLists.txt"
-      - "native/**"
-      - "scripts/**"
-      - "tests/**"
-      - "app.js"
-      - "world-systems.js"
-      - "occupant-simulation.js"
-      - "agent-five-fl3.js"
-      - "index.html"
-      - "styles.css"
-      - ".github/workflows/windows-build.yml"
   pull_request:
     branches:
       - main
-    paths:
-      - "CMakeLists.txt"
-      - "native/**"
-      - "scripts/**"
-      - "tests/**"
-      - "app.js"
-      - "world-systems.js"
-      - "occupant-simulation.js"
-      - "agent-five-fl3.js"
-      - "index.html"
-      - "styles.css"
-      - ".github/workflows/windows-build.yml"
   workflow_dispatch:
 
 permissions:
